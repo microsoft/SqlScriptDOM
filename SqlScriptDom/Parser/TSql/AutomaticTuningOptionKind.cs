@@ -17,7 +17,11 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
 		Create_Index,
 		Drop_Index,
 		Maintain_Index,
-		Advanced_Index_Recommendations
+		Advanced_Index_Recommendations,
+		/// <summary>
+		/// DROP_UNUSED_INDEX sub-option of DROP_INDEX.
+		/// </summary>
+		Drop_Unused_Index
 	}
 
 

@@ -4081,6 +4081,10 @@ automaticTuningCreateIndexOption returns [AutomaticTuningCreateIndexOption vResu
     ;
 
 automaticTuningDropIndexOption returns [AutomaticTuningDropIndexOption vResult = FragmentFactory.CreateFragment<AutomaticTuningDropIndexOption>()]
+{
+    AutomaticTuningDropUnusedIndexOption vDropUnusedIndexOption;
+    long encounteredOptions = 0;
+}
     :   tDropIndex:Identifier
         {
             Match(tDropIndex, CodeGenerationSupporter.DropIndex);
@@ -4112,6 +4116,53 @@ automaticTuningDropIndexOption returns [AutomaticTuningDropIndexOption vResult =
                     UpdateTokenInfo(vResult, tDefault);
                 }
             )
+        )
+        (
+            LeftParenthesis
+            vDropUnusedIndexOption = automaticTuningDropUnusedIndexOption
+            {
+                CheckOptionDuplication(ref encounteredOptions, (int)vDropUnusedIndexOption.OptionKind, vDropUnusedIndexOption);
+                vResult.DropUnusedIndexOption = vDropUnusedIndexOption;
+            }
+            (
+                Comma vDropUnusedIndexOption = automaticTuningDropUnusedIndexOption
+                {
+                    CheckOptionDuplication(ref encounteredOptions, (int)vDropUnusedIndexOption.OptionKind, vDropUnusedIndexOption);
+                }
+            )*
+            tRParen:RightParenthesis
+            {
+                UpdateTokenInfo(vResult, tRParen);
+            }
+        )?
+    ;
+
+automaticTuningDropUnusedIndexOption returns [AutomaticTuningDropUnusedIndexOption vResult = FragmentFactory.CreateFragment<AutomaticTuningDropUnusedIndexOption>()]
+    : tDropUnusedIndex:Identifier
+        {
+            Match(tDropUnusedIndex, CodeGenerationSupporter.DROP_UNUSED_INDEX);
+            vResult.OptionKind = AutomaticTuningOptionKind.Drop_Unused_Index;
+            UpdateTokenInfo(vResult, tDropUnusedIndex);
+        }
+        EqualsSign
+        (
+            tOn:On
+            {
+                vResult.Value = AutomaticTuningOptionState.On;
+                UpdateTokenInfo(vResult, tOn);
+            }
+            |
+            tOff:Off
+            {
+                vResult.Value = AutomaticTuningOptionState.Off;
+                UpdateTokenInfo(vResult, tOff);
+            }
+            |
+            tDefault:Default
+            {
+                vResult.Value = AutomaticTuningOptionState.Default;
+                UpdateTokenInfo(vResult, tDefault);
+            }
         )
     ;
 

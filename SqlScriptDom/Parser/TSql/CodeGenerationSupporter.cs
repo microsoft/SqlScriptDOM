@@ -1489,6 +1489,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string CreateIndex = "CREATE_INDEX";
         internal const string AlterIndex = "ALTER_INDEX";
         internal const string DropIndex = "DROP_INDEX";
+        internal const string DROP_UNUSED_INDEX = "DROP_UNUSED_INDEX";
         internal const string CreateMessageType = "CREATE_MESSAGE_TYPE";
         internal const string AlterMessageType = "ALTER_MESSAGE_TYPE";
         internal const string DropMessageType = "DROP_MESSAGE_TYPE";

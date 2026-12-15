@@ -6380,6 +6380,47 @@ WITH (
             ParserTestUtils.ErrorTest180("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (ADVANCED_INDEX_RECOMMENDATIONS = ON, ADVANCED_INDEX_RECOMMENDATIONS = OFF)", new ParserErrorInfo(81, "SQL46049", "ADVANCED_INDEX_RECOMMENDATIONS"));
         }
 
+        [DataTestMethod]
+        [DataRow("DROP_UNUSED_INDEX = ON", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_UNUSED_INDEX = YES", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON, DROP_UNUSED_INDEX = OFF)", "SQL46049", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON), DROP_INDEX = OFF", "SQL46049", "DROP_INDEX")]
+        [DataRow("FORCE_LAST_GOOD_PLAN = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("CREATE_INDEX = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("MAINTAIN_INDEX = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("ADVANCED_INDEX_RECOMMENDATIONS = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("DROP_INDEX = ON (UNKNOWN = ON)", "SQL46005", "UNKNOWN")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = YES)", "SQL46010", "YES")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = @value)", "SQL46010", "@value")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = 1)", "SQL46010", "1")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = 'ON')", "SQL46010", "'ON'")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX ON)", "SQL46010", "ON")]
+        [DataRow("DROP_INDEX = ON (", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON,", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON DROP_UNUSED_INDEX = OFF)", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON", "SQL46029", ")")]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexNegativeTests(string options, string errorCode, string token)
+        {
+            string sql = $"ALTER DATABASE Current SET AUTOMATIC_TUNING ({options})";
+            int offset = errorCode == "SQL46029" ? sql.Length : sql.LastIndexOf(token, StringComparison.Ordinal);
+            string[] messageTokens = errorCode == "SQL46005" ? new[] { "DROP_UNUSED_INDEX", token } : new[] { token };
+            ParserTestUtils.ErrorTest(new TSql180Parser(true), sql,
+                new ParserErrorInfo(offset, errorCode, messageTokens));
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexOlderParserErrors()
+        {
+            const string sql = "ALTER DATABASE Current SET AUTOMATIC_TUNING (DROP_INDEX=ON(DROP_UNUSED_INDEX = ON))";
+            ParserTestUtils.ErrorTest170(sql, new ParserErrorInfo(58, "SQL46010", "("));
+            ParserTestUtils.ErrorTest(new TSqlFabricDWParser(true), sql, new ParserErrorInfo(58, "SQL46010", "("));
+        }
+
         [TestMethod]
         [Priority(0)]
         [SqlStudioTestCategory(Category.UnitTest)]

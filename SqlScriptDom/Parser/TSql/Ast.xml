@@ -2622,6 +2622,10 @@
   </Class>
   <Class Name="AutomaticTuningDropIndexOption" Base="AutomaticTuningOption" Summary="Drop Index part of Automatic Tuning Options">
     <InheritedClass Name="AutomaticTuningOption"/>
+    <Member Name="DropUnusedIndexOption" Type="AutomaticTuningDropUnusedIndexOption" Summary="Optional DROP_UNUSED_INDEX sub-option. Semantic constraints on the parent option state are validated by downstream consumers."/>
+  </Class>
+  <Class Name="AutomaticTuningDropUnusedIndexOption" Base="AutomaticTuningOption" Summary="DROP_UNUSED_INDEX sub-option of the DROP_INDEX automatic tuning option.">
+    <InheritedClass Name="AutomaticTuningOption"/>
   </Class>
   <Class Name="AutomaticTuningMaintainIndexOption" Base="AutomaticTuningOption" Summary="Maintain Index part of Automatic Tuning Options">
     <InheritedClass Name="AutomaticTuningOption"/>
