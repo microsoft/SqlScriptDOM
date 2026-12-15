@@ -26,6 +26,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         AlterIndexReorganize,
         CreateColumnStoreIndex,
         CreateIndex,
+        CreateJsonIndex,
         CreateTable,
         CreateType,
         CreateXmlIndex,

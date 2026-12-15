@@ -4628,6 +4628,18 @@ select 1",
                 new ParserErrorInfo(17, "SQL46005", "COLUMNSTORE", "JSON"));
             ParserTestUtils.ErrorTest(parser170, "CREATE NONCLUSTERED JSON INDEX idx1 ON table1 (jsonColumn)",
                 new ParserErrorInfo(20, "SQL46005", "COLUMNSTORE", "JSON"));
+            ParserTestUtils.ErrorTest(parser170, "CREATE JSON INDEX idx1 ON t1 (c1) FOR ('$') WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(50, "SQL46010", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY"));
+
+            TSql180Parser parser180 = new TSql180Parser(true);
+            ParserTestUtils.ErrorTest(parser180, "CREATE INDEX idx1 ON t1 (c1) WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(35, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "CREATE INDEX"));
+            ParserTestUtils.ErrorTest(parser180, "CREATE VECTOR INDEX idx1 ON t1 (c1) WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(42, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "CREATE INDEX"));
+            ParserTestUtils.ErrorTest(parser180, "ALTER INDEX idx1 ON t1 REBUILD WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(37, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "ALTER INDEX REBUILD PARTITION"));
+            ParserTestUtils.ErrorTest(parser180, "ALTER INDEX idx1 ON t1 SET (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(28, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "ALTER INDEX"));
 
             // Test malformed JSON Index syntax in TSql170
             // Missing column specification

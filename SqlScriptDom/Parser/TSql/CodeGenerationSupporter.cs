@@ -749,6 +749,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string OptimizedLocking = "OPTIMIZED_LOCKING";
         internal const string OptimizeForArraySearch = "OPTIMIZE_FOR_ARRAY_SEARCH";
         internal const string OptimizeForSequentialKey = "OPTIMIZE_FOR_SEQUENTIAL_KEY";
+        internal const string OptimizeForValueSearchOnly = "OPTIMIZE_FOR_VALUE_SEARCH_ONLY";
         internal const string OptimizerQueue = "OPTIMIZER_QUEUE";
         internal const string Order = "ORDER";
         internal const string Orc = "ORC";

@@ -17192,7 +17192,7 @@ createJsonIndexStatement [IToken tUnique, bool? isClustered] returns [CreateJson
         // Greedy due to conflict with withCommonTableExpressionsAndXmlNamespaces
         options {greedy = true; } :
         With
-        indexOptionList[IndexAffectingStatement.CreateIndex, vResult.IndexOptions, vResult]
+        indexOptionList[IndexAffectingStatement.CreateJsonIndex, vResult.IndexOptions, vResult]
     )?
     ;
 
@@ -18019,7 +18019,7 @@ indexStateOption returns [IndexStateOption vResult = FragmentFactory.CreateFragm
 }
     :    tOption:Identifier
         {
-            vResult.OptionKind = IndexOptionHelper.Instance.ParseOption(tOption, SqlVersionFlags.TSql170);
+            vResult.OptionKind = IndexOptionHelper.Instance.ParseOption(tOption, SqlVersionFlags.TSql180);
             UpdateTokenInfo(vResult, tOption);
         }
         EqualsSign vOptionState=optionOnOff[vResult]

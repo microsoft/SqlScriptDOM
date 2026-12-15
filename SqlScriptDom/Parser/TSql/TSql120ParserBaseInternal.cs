@@ -87,6 +87,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
                             break;
 
                         case IndexAffectingStatement.CreateIndex:
+                        case IndexAffectingStatement.CreateJsonIndex:
                             // allowed in Sql160 and higher only
                             //
                             if (versionFlags > SqlVersionFlags.TSql150)
