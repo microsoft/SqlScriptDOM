@@ -21,7 +21,16 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 
             Boolean insertNewline = RightPredicateOnNewline(node);
 
-            GenerateNewLineOrSpace(insertNewline);
+            if (HasDeferredTrailingSingleLineComments)
+            {
+                NewLine();
+            }
+            else
+            {
+                GenerateNewLineOrSpace(insertNewline);
+            }
+
+            EmitPendingGapComments();
 
             GenerateBinaryOperator(node.BinaryExpressionType);
 
