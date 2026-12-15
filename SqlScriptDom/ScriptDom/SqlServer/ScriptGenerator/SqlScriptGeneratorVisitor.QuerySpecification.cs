@@ -28,19 +28,20 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             GenerateKeyword(TSqlTokenType.Select);
 
             // The select list cannot go through GenerateClauseBodyStart because any DISTINCT/TOP
-            // modifiers are emitted between the keyword and the list: the river has to be marked
-            // right after SELECT, while the indented line break only happens after the modifiers.
-            bool indentSelectList = _options.ClauseBodyAlignment == ClauseBodyAlignment.Indented;
+            // modifiers are emitted between the keyword and the list. Only mark the river when
+            // content stays on SELECT's line, so a bare SELECT does not gain trailing padding.
+            bool indentSelectList = _options.NewLineBeforeSelectElementsList ||
+                _options.ClauseBodyAlignment == ClauseBodyAlignment.Indented;
 
-            MarkClauseBodyAlignmentWhenNecessary(true, clauseBody);
+            MarkClauseBodyAlignmentWhenNecessary(
+                !indentSelectList || node.UniqueRowFilter != UniqueRowFilter.NotSpecified || node.TopRowFilter != null,
+                clauseBody);
 
             GenerateUniqueRowFilter(node.UniqueRowFilter, true);
 
             GenerateSpaceAndFragmentIfNotNull(node.TopRowFilter);
 
-            // In Indented mode the select list starts on its own line, one level in, while any
-            // DISTINCT/TOP modifiers stay on the SELECT line. Every other (including the default
-            // Aligned) case falls through to the original "GenerateSpace()", so the default is unchanged.
+            // Only the list moves; DISTINCT/TOP modifiers stay on the SELECT line.
             if (indentSelectList)
             {
                 NewLineAndIndent();

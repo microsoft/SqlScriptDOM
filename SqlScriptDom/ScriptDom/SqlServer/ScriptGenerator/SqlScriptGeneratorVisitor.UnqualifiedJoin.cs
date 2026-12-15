@@ -28,6 +28,13 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
         {
             GenerateFragmentIfNotNull(node.FirstTableReference);
 
+            bool alignWithFrom = !_options.IndentJoinClause && _options.NewLineBeforeJoinClause &&
+                _joinClauseAlignmentPoint != null;
+            if (alignWithFrom)
+            {
+                PushAlignmentPoint(_joinClauseAlignmentPoint);
+            }
+
             GenerateNewLineOrSpace(_options.NewLineBeforeJoinClause);
 
             // Emit any pending gap comments before JOIN keywords
@@ -40,6 +47,11 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             }
 
             GenerateSpaceAndFragmentIfNotNull(node.SecondTableReference);
+
+            if (alignWithFrom)
+            {
+                PopAlignmentPoint();
+            }
         }
     }
 }
