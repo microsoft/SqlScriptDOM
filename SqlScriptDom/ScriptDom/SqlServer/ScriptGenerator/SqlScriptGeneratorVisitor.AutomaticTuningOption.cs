@@ -45,5 +45,15 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 			string optionName = GetValueForEnumKey(_optionNames, node.Value);
 			GenerateNameEqualsValue(CodeGenerationSupporter.MaintainIndex, optionName);
 		}
+
+		/// <summary>
+		/// Generates ADVANCED_INDEX_RECOMMENDATIONS = { ON | OFF | DEFAULT }.
+		/// </summary>
+		public override void ExplicitVisit(AutomaticTuningAdvancedIndexRecommendationsOption node)
+		{
+			System.Diagnostics.Debug.Assert(node.OptionKind == AutomaticTuningOptionKind.Advanced_Index_Recommendations);
+			string optionName = GetValueForEnumKey(_optionNames, node.Value);
+			GenerateNameEqualsValue(CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS, optionName);
+		}
 	}
 }

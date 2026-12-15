@@ -6374,6 +6374,10 @@ WITH (
             // Two same regular options inside brackets
             //
             ParserTestUtils.ErrorTest140("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (FORCE_LAST_GOOD_PLAN = ON, FORCE_LAST_GOOD_PLAN = OFF)", new ParserErrorInfo(71, "SQL46049", "FORCE_LAST_GOOD_PLAN"));
+
+            ParserTestUtils.ErrorTest180("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (ADVANCED_INDEX_RECOMMENDATIONS = CUSTOM)", new ParserErrorInfo(77, "SQL46010", "CUSTOM"));
+
+            ParserTestUtils.ErrorTest180("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (ADVANCED_INDEX_RECOMMENDATIONS = ON, ADVANCED_INDEX_RECOMMENDATIONS = OFF)", new ParserErrorInfo(81, "SQL46049", "ADVANCED_INDEX_RECOMMENDATIONS"));
         }
 
         [TestMethod]

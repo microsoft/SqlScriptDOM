@@ -96,6 +96,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string Activation = "ACTIVATION";
         internal const string Add = "ADD";
         internal const string Address = "ADDRESS";
+        internal const string ADVANCED_INDEX_RECOMMENDATIONS = "ADVANCED_INDEX_RECOMMENDATIONS";
         internal const string Admin = "ADMIN";
         internal const string Affinity = "AFFINITY";
         internal const string After = "AFTER";

@@ -16,7 +16,8 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
 		Force_Last_Good_Plan,
 		Create_Index,
 		Drop_Index,
-		Maintain_Index
+		Maintain_Index,
+		Advanced_Index_Recommendations
 	}
 
 

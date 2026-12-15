@@ -2626,6 +2626,9 @@
   <Class Name="AutomaticTuningMaintainIndexOption" Base="AutomaticTuningOption" Summary="Maintain Index part of Automatic Tuning Options">
     <InheritedClass Name="AutomaticTuningOption"/>
   </Class>
+  <Class Name="AutomaticTuningAdvancedIndexRecommendationsOption" Base="AutomaticTuningOption" Summary="Advanced Index Recommendations part of Automatic Tuning Options">
+    <InheritedClass Name="AutomaticTuningOption"/>
+  </Class>
   <Class Name="FileStreamDatabaseOption" Base="DatabaseOption" Summary="FILESTREAM option in create and alter database.">
     <InheritedClass Name="DatabaseOption"/>
     <Member Name="NonTransactedAccess" Type="NonTransactedFileStreamAccess?" GenerateUpdatePositionInfoCall="false" Summary="The non transactional file stream access level."/>

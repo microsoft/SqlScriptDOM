@@ -4039,6 +4039,9 @@ automaticTuningOneOption returns [AutomaticTuningOption vResult = null]
         |
         {NextTokenMatches(CodeGenerationSupporter.MaintainIndex)}?
         vResult = automaticTuningMaintainIndexOption
+        |
+        {NextTokenMatches(CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS)}?
+        vResult = automaticTuningAdvancedIndexRecommendationsOption
         )
     ;
 
@@ -4153,6 +4156,41 @@ automaticTuningMaintainIndexOption returns [AutomaticTuningMaintainIndexOption v
             Match(tMaintainIndex, CodeGenerationSupporter.MaintainIndex);
             vResult.OptionKind = AutomaticTuningOptionKind.Maintain_Index;
             UpdateTokenInfo(vResult, tMaintainIndex);
+        }
+        EqualsSign
+        (
+            tOn:On
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.On;
+                    UpdateTokenInfo(vResult, tOn);
+                }
+            )
+            |
+            tOff:Off
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.Off;
+                    UpdateTokenInfo(vResult, tOff);
+                }
+            )
+            |
+            tDefault:Default
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.Default;
+                    UpdateTokenInfo(vResult, tDefault);
+                }
+            )
+        )
+    ;
+
+automaticTuningAdvancedIndexRecommendationsOption returns [AutomaticTuningAdvancedIndexRecommendationsOption vResult = FragmentFactory.CreateFragment<AutomaticTuningAdvancedIndexRecommendationsOption>()]
+    :   tAdvancedIndexRecommendations:Identifier
+        {
+            Match(tAdvancedIndexRecommendations, CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS);
+            vResult.OptionKind = AutomaticTuningOptionKind.Advanced_Index_Recommendations;
+            UpdateTokenInfo(vResult, tAdvancedIndexRecommendations);
         }
         EqualsSign
         (
