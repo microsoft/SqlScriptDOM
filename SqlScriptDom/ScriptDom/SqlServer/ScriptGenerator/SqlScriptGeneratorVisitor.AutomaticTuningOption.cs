@@ -30,6 +30,22 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 			System.Diagnostics.Debug.Assert(node.OptionKind == AutomaticTuningOptionKind.Drop_Index);
 			string optionName = GetValueForEnumKey(_optionNames, node.Value);
 			GenerateNameEqualsValue(CodeGenerationSupporter.DropIndex, optionName);
+			if (node.DropUnusedIndexOption != null)
+			{
+				GenerateSpaceAndSymbol(TSqlTokenType.LeftParenthesis);
+				GenerateFragmentIfNotNull(node.DropUnusedIndexOption);
+				GenerateSymbol(TSqlTokenType.RightParenthesis);
+			}
+		}
+
+		/// <summary>
+		/// Generates DROP_UNUSED_INDEX = { ON | OFF | DEFAULT }.
+		/// </summary>
+		public override void ExplicitVisit(AutomaticTuningDropUnusedIndexOption node)
+		{
+			System.Diagnostics.Debug.Assert(node.OptionKind == AutomaticTuningOptionKind.Drop_Unused_Index);
+			string optionName = GetValueForEnumKey(_optionNames, node.Value);
+			GenerateNameEqualsValue(CodeGenerationSupporter.DROP_UNUSED_INDEX, optionName);
 		}
 
 		public override void ExplicitVisit(AutomaticTuningForceLastGoodPlanOption node)
@@ -44,6 +60,16 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 			System.Diagnostics.Debug.Assert(node.OptionKind == AutomaticTuningOptionKind.Maintain_Index);
 			string optionName = GetValueForEnumKey(_optionNames, node.Value);
 			GenerateNameEqualsValue(CodeGenerationSupporter.MaintainIndex, optionName);
+		}
+
+		/// <summary>
+		/// Generates ADVANCED_INDEX_RECOMMENDATIONS = { ON | OFF | DEFAULT }.
+		/// </summary>
+		public override void ExplicitVisit(AutomaticTuningAdvancedIndexRecommendationsOption node)
+		{
+			System.Diagnostics.Debug.Assert(node.OptionKind == AutomaticTuningOptionKind.Advanced_Index_Recommendations);
+			string optionName = GetValueForEnumKey(_optionNames, node.Value);
+			GenerateNameEqualsValue(CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS, optionName);
 		}
 	}
 }

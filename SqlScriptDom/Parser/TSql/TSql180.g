@@ -4039,6 +4039,9 @@ automaticTuningOneOption returns [AutomaticTuningOption vResult = null]
         |
         {NextTokenMatches(CodeGenerationSupporter.MaintainIndex)}?
         vResult = automaticTuningMaintainIndexOption
+        |
+        {NextTokenMatches(CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS)}?
+        vResult = automaticTuningAdvancedIndexRecommendationsOption
         )
     ;
 
@@ -4078,6 +4081,10 @@ automaticTuningCreateIndexOption returns [AutomaticTuningCreateIndexOption vResu
     ;
 
 automaticTuningDropIndexOption returns [AutomaticTuningDropIndexOption vResult = FragmentFactory.CreateFragment<AutomaticTuningDropIndexOption>()]
+{
+    AutomaticTuningDropUnusedIndexOption vDropUnusedIndexOption;
+    long encounteredOptions = 0;
+}
     :   tDropIndex:Identifier
         {
             Match(tDropIndex, CodeGenerationSupporter.DropIndex);
@@ -4109,6 +4116,53 @@ automaticTuningDropIndexOption returns [AutomaticTuningDropIndexOption vResult =
                     UpdateTokenInfo(vResult, tDefault);
                 }
             )
+        )
+        (
+            LeftParenthesis
+            vDropUnusedIndexOption = automaticTuningDropUnusedIndexOption
+            {
+                CheckOptionDuplication(ref encounteredOptions, (int)vDropUnusedIndexOption.OptionKind, vDropUnusedIndexOption);
+                vResult.DropUnusedIndexOption = vDropUnusedIndexOption;
+            }
+            (
+                Comma vDropUnusedIndexOption = automaticTuningDropUnusedIndexOption
+                {
+                    CheckOptionDuplication(ref encounteredOptions, (int)vDropUnusedIndexOption.OptionKind, vDropUnusedIndexOption);
+                }
+            )*
+            tRParen:RightParenthesis
+            {
+                UpdateTokenInfo(vResult, tRParen);
+            }
+        )?
+    ;
+
+automaticTuningDropUnusedIndexOption returns [AutomaticTuningDropUnusedIndexOption vResult = FragmentFactory.CreateFragment<AutomaticTuningDropUnusedIndexOption>()]
+    : tDropUnusedIndex:Identifier
+        {
+            Match(tDropUnusedIndex, CodeGenerationSupporter.DROP_UNUSED_INDEX);
+            vResult.OptionKind = AutomaticTuningOptionKind.Drop_Unused_Index;
+            UpdateTokenInfo(vResult, tDropUnusedIndex);
+        }
+        EqualsSign
+        (
+            tOn:On
+            {
+                vResult.Value = AutomaticTuningOptionState.On;
+                UpdateTokenInfo(vResult, tOn);
+            }
+            |
+            tOff:Off
+            {
+                vResult.Value = AutomaticTuningOptionState.Off;
+                UpdateTokenInfo(vResult, tOff);
+            }
+            |
+            tDefault:Default
+            {
+                vResult.Value = AutomaticTuningOptionState.Default;
+                UpdateTokenInfo(vResult, tDefault);
+            }
         )
     ;
 
@@ -4153,6 +4207,41 @@ automaticTuningMaintainIndexOption returns [AutomaticTuningMaintainIndexOption v
             Match(tMaintainIndex, CodeGenerationSupporter.MaintainIndex);
             vResult.OptionKind = AutomaticTuningOptionKind.Maintain_Index;
             UpdateTokenInfo(vResult, tMaintainIndex);
+        }
+        EqualsSign
+        (
+            tOn:On
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.On;
+                    UpdateTokenInfo(vResult, tOn);
+                }
+            )
+            |
+            tOff:Off
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.Off;
+                    UpdateTokenInfo(vResult, tOff);
+                }
+            )
+            |
+            tDefault:Default
+            (
+                {
+                    vResult.Value = AutomaticTuningOptionState.Default;
+                    UpdateTokenInfo(vResult, tDefault);
+                }
+            )
+        )
+    ;
+
+automaticTuningAdvancedIndexRecommendationsOption returns [AutomaticTuningAdvancedIndexRecommendationsOption vResult = FragmentFactory.CreateFragment<AutomaticTuningAdvancedIndexRecommendationsOption>()]
+    :   tAdvancedIndexRecommendations:Identifier
+        {
+            Match(tAdvancedIndexRecommendations, CodeGenerationSupporter.ADVANCED_INDEX_RECOMMENDATIONS);
+            vResult.OptionKind = AutomaticTuningOptionKind.Advanced_Index_Recommendations;
+            UpdateTokenInfo(vResult, tAdvancedIndexRecommendations);
         }
         EqualsSign
         (
@@ -17103,7 +17192,7 @@ createJsonIndexStatement [IToken tUnique, bool? isClustered] returns [CreateJson
         // Greedy due to conflict with withCommonTableExpressionsAndXmlNamespaces
         options {greedy = true; } :
         With
-        indexOptionList[IndexAffectingStatement.CreateIndex, vResult.IndexOptions, vResult]
+        indexOptionList[IndexAffectingStatement.CreateJsonIndex, vResult.IndexOptions, vResult]
     )?
     ;
 
@@ -17930,7 +18019,7 @@ indexStateOption returns [IndexStateOption vResult = FragmentFactory.CreateFragm
 }
     :    tOption:Identifier
         {
-            vResult.OptionKind = IndexOptionHelper.Instance.ParseOption(tOption, SqlVersionFlags.TSql170);
+            vResult.OptionKind = IndexOptionHelper.Instance.ParseOption(tOption, SqlVersionFlags.TSql180);
             UpdateTokenInfo(vResult, tOption);
         }
         EqualsSign vOptionState=optionOnOff[vResult]

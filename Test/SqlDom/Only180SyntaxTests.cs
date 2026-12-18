@@ -12,7 +12,11 @@ namespace SqlStudio.Tests.UTSqlScriptDom
         // Note: These filenames are case sensitive, make sure they match the checked-in file exactly
         private static readonly ParserTest[] Only180TestInfos =
         {
+            new ParserTest180("DropUnusedIndexTests180.sql", nErrors80: 8, nErrors90: 8, nErrors100: 8, nErrors110: 8, nErrors120: 8, nErrors130: 8, nErrors140: 8, nErrors150: 8, nErrors160: 8, nErrors170: 8),
+            new ParserTest180("AdvancedIndexRecommendationsTests180.sql", nErrors80: 4, nErrors90: 4, nErrors100: 4, nErrors110: 4, nErrors120: 4, nErrors130: 4, nErrors140: 4, nErrors150: 4, nErrors160: 4, nErrors170: 4),
             new ParserTest180("AutomaticIndexCompactionTests180.sql", nErrors80: 2, nErrors90: 2, nErrors100: 2, nErrors110: 2, nErrors120: 2, nErrors130: 2, nErrors140: 2, nErrors150: 2, nErrors160: 2, nErrors170: 2),
+            new ParserTest180("JsonIndexTests180.sql", nErrors80: 4, nErrors90: 4, nErrors100: 4, nErrors110: 4, nErrors120: 4, nErrors130: 4, nErrors140: 4, nErrors150: 4, nErrors160: 4, nErrors170: 4),
+            new ParserTest170("JsonIndexLowPriorityLockWaitTests170.sql"),
             new ParserTest180("TrimFromReturnTests160.sql"),
             new ParserTest180("WindowClauseQuotedNameTests160.sql"),
             new ParserTest180("CreateSemanticIndexTests180.sql"),
@@ -27,6 +31,138 @@ namespace SqlStudio.Tests.UTSqlScriptDom
             // (those that have versioning visitor implemented)
             //
         };
+
+        [DataTestMethod]
+        [DataRow("ON", AutomaticTuningOptionState.On, "ON", AutomaticTuningOptionState.On)]
+        [DataRow("ON", AutomaticTuningOptionState.On, "OFF", AutomaticTuningOptionState.Off)]
+        [DataRow("ON", AutomaticTuningOptionState.On, "DEFAULT", AutomaticTuningOptionState.Default)]
+        [DataRow("OFF", AutomaticTuningOptionState.Off, "ON", AutomaticTuningOptionState.On)]
+        [DataRow("OFF", AutomaticTuningOptionState.Off, "OFF", AutomaticTuningOptionState.Off)]
+        [DataRow("OFF", AutomaticTuningOptionState.Off, "DEFAULT", AutomaticTuningOptionState.Default)]
+        [DataRow("DEFAULT", AutomaticTuningOptionState.Default, "ON", AutomaticTuningOptionState.On)]
+        [DataRow("DEFAULT", AutomaticTuningOptionState.Default, "OFF", AutomaticTuningOptionState.Off)]
+        [DataRow("DEFAULT", AutomaticTuningOptionState.Default, "DEFAULT", AutomaticTuningOptionState.Default)]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexAstAndTokenRanges(string parentValue, AutomaticTuningOptionState expectedParentState,
+            string value, AutomaticTuningOptionState expectedState)
+        {
+            string childText = $"DROP_UNUSED_INDEX = {value}";
+            string parentText = $"DROP_INDEX={parentValue}({childText})";
+            string sql = $"ALTER DATABASE Current SET AUTOMATIC_TUNING ({parentText})";
+            var parser = new TSql180Parser(true);
+            using (var reader = new StringReader(sql))
+            {
+                var script = (TSqlScript)parser.Parse(reader, out var errors);
+                Assert.AreEqual(0, errors.Count);
+                var statement = (AlterDatabaseSetStatement)script.Batches[0].Statements[0];
+                var tuning = (AutomaticTuningDatabaseOption)statement.Options[0];
+                var dropIndex = (AutomaticTuningDropIndexOption)tuning.Options[0];
+                AutomaticTuningDropUnusedIndexOption child = dropIndex.DropUnusedIndexOption;
+
+                Assert.IsTrue(statement.UseCurrent);
+                Assert.AreEqual(AutomaticTuningOptionKind.Drop_Index, dropIndex.OptionKind);
+                Assert.AreEqual(expectedParentState, dropIndex.Value);
+                Assert.IsNotNull(child);
+                Assert.AreEqual(AutomaticTuningOptionKind.Drop_Unused_Index, child.OptionKind);
+                Assert.AreEqual(expectedState, child.Value);
+                Assert.AreEqual(childText, sql.Substring(child.StartOffset, child.FragmentLength));
+                Assert.AreEqual(parentText, sql.Substring(dropIndex.StartOffset, dropIndex.FragmentLength));
+                Assert.AreEqual(sql, sql.Substring(statement.StartOffset, statement.FragmentLength));
+                Assert.AreEqual(1, child.StartLine);
+                Assert.AreEqual(child.StartOffset + 1, child.StartColumn);
+                Assert.AreEqual(child.StartOffset, child.ScriptTokenStream[child.FirstTokenIndex].Offset);
+                Assert.AreEqual(value, child.ScriptTokenStream[child.LastTokenIndex].Text);
+                Assert.AreEqual(")", dropIndex.ScriptTokenStream[dropIndex.LastTokenIndex].Text);
+
+                var generator = new Sql180ScriptGenerator();
+                generator.GenerateScript(script, out string generated, out var versioningErrors);
+                Assert.AreEqual(0, versioningErrors.Count);
+                using (var generatedReader = new StringReader(generated))
+                {
+                    var reparsed = (TSqlScript)parser.Parse(generatedReader, out errors);
+                    Assert.AreEqual(0, errors.Count);
+                    var reparsedStatement = (AlterDatabaseSetStatement)reparsed.Batches[0].Statements[0];
+                    var reparsedTuning = (AutomaticTuningDatabaseOption)reparsedStatement.Options[0];
+                    var reparsedDropIndex = (AutomaticTuningDropIndexOption)reparsedTuning.Options[0];
+                    Assert.AreEqual(expectedParentState, reparsedDropIndex.Value);
+                    Assert.AreEqual(expectedState, reparsedDropIndex.DropUnusedIndexOption.Value);
+                    generator.GenerateScript(reparsed, out string regenerated);
+                    Assert.AreEqual(generated, regenerated);
+                }
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow("ON", false)]
+        [DataRow("OFF", false)]
+        [DataRow("DEFAULT", false)]
+        [DataRow("ON", true)]
+        [DataRow("OFF", true)]
+        [DataRow("DEFAULT", true)]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexOptionalChild(string parentValue, bool hasChild)
+        {
+            string options = $"DROP_INDEX = {parentValue}" + (hasChild ? " (DROP_UNUSED_INDEX = DEFAULT)" : "");
+            string sql = $"ALTER DATABASE db SET AUTOMATIC_TUNING ({options});";
+            var parser = new TSql180Parser(true);
+            using (var reader = new StringReader(sql))
+            {
+                var script = (TSqlScript)parser.Parse(reader, out var errors);
+                Assert.AreEqual(0, errors.Count);
+                var statement = (AlterDatabaseSetStatement)script.Batches[0].Statements[0];
+                var tuning = (AutomaticTuningDatabaseOption)statement.Options[0];
+                var dropIndex = (AutomaticTuningDropIndexOption)tuning.Options[0];
+                if (hasChild)
+                {
+                    Assert.IsNotNull(dropIndex.DropUnusedIndexOption);
+                    Assert.AreEqual(AutomaticTuningOptionState.Default, dropIndex.DropUnusedIndexOption.Value);
+                }
+                else
+                {
+                    Assert.IsNull(dropIndex.DropUnusedIndexOption);
+                }
+
+                new Sql180ScriptGenerator().GenerateScript(script, out string generated);
+                Assert.AreEqual($"ALTER DATABASE db{Environment.NewLine}    SET AUTOMATIC_TUNING ({options});", generated.Trim());
+            }
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexVersionGates()
+        {
+            string sql = ParserTestUtils.GetStringFromResource(GlobalConstants.TestScriptsNameSpace + ".DropUnusedIndexTests180.sql");
+            foreach (SqlVersion version in Enum.GetValues(typeof(SqlVersion)))
+            {
+                if (version == SqlVersion.Sql180)
+                    continue;
+
+                TSqlParser parser = TSqlParser.CreateParser(version, true);
+                using (var reader = new StringReader(sql))
+                {
+                    parser.Parse(reader, out var errors);
+                    Assert.AreEqual(8, errors.Count, version.ToString());
+                }
+
+                var child = new AutomaticTuningDropUnusedIndexOption
+                {
+                    OptionKind = AutomaticTuningOptionKind.Drop_Unused_Index,
+                    Value = AutomaticTuningOptionState.On
+                };
+                var dropIndex = new AutomaticTuningDropIndexOption
+                {
+                    OptionKind = AutomaticTuningOptionKind.Drop_Index,
+                    Value = AutomaticTuningOptionState.On,
+                    DropUnusedIndexOption = child
+                };
+                ParserTestUtils.CreateScriptGen(version).GenerateScript(dropIndex, out string generated, out var versioningErrors);
+                Assert.AreEqual(1, versioningErrors.Count, version.ToString());
+                Assert.AreEqual(46117, versioningErrors[0].Number);
+            }
+        }
 
         /// <summary>
         /// This test runs only the graph syntax tests.

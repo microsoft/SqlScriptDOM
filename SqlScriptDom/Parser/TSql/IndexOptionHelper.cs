@@ -47,6 +47,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
             AddOptionMapping(IndexOptionKind.VectorType, CodeGenerationSupporter.Type, SqlVersionFlags.TSql170AndAbove);
 
             AddOptionMapping(IndexOptionKind.OptimizeForArraySearch, CodeGenerationSupporter.OptimizeForArraySearch, SqlVersionFlags.TSql170AndAbove);
+            AddOptionMapping(IndexOptionKind.OptimizeForValueSearchOnly, CodeGenerationSupporter.OptimizeForValueSearchOnly, SqlVersionFlags.TSql180AndAbove);
 
         }
 

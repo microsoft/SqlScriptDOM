@@ -1263,6 +1263,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
                 { IndexAffectingStatement.AlterIndexReorganize, "ALTER INDEX REORGANIZE" },
                 { IndexAffectingStatement.CreateColumnStoreIndex, "CREATE COLUMNSTORE INDEX" },
                 { IndexAffectingStatement.CreateIndex, "CREATE INDEX" },
+                { IndexAffectingStatement.CreateJsonIndex, "CREATE JSON INDEX" },
                 { IndexAffectingStatement.CreateTable, "CREATE TABLE" },
                 { IndexAffectingStatement.CreateTableInlineIndex, "CREATE TABLE (inline index)" },
                 { IndexAffectingStatement.CreateType, "CREATE TYPE" },
@@ -1396,6 +1397,12 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
 
             if (option.OptionKind == IndexOptionKind.BucketCount &&
                 !StatementsWithBucketCount.Contains(statement))
+            {
+                invalidOption = true;
+            }
+
+            if (option.OptionKind == IndexOptionKind.OptimizeForValueSearchOnly &&
+                statement != IndexAffectingStatement.CreateJsonIndex)
             {
                 invalidOption = true;
             }
@@ -1571,6 +1578,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
                         invalidOption = true;
                     break;
                 case IndexAffectingStatement.CreateIndex:
+                case IndexAffectingStatement.CreateJsonIndex:
                 case IndexAffectingStatement.CreateTableInlineIndex:
                     if (option.OptionKind == IndexOptionKind.LobCompaction ||
                         option.OptionKind == IndexOptionKind.Order ||

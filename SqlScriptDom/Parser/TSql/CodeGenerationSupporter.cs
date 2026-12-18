@@ -96,6 +96,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string Activation = "ACTIVATION";
         internal const string Add = "ADD";
         internal const string Address = "ADDRESS";
+        internal const string ADVANCED_INDEX_RECOMMENDATIONS = "ADVANCED_INDEX_RECOMMENDATIONS";
         internal const string Admin = "ADMIN";
         internal const string Affinity = "AFFINITY";
         internal const string After = "AFTER";
@@ -748,6 +749,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string OptimizedLocking = "OPTIMIZED_LOCKING";
         internal const string OptimizeForArraySearch = "OPTIMIZE_FOR_ARRAY_SEARCH";
         internal const string OptimizeForSequentialKey = "OPTIMIZE_FOR_SEQUENTIAL_KEY";
+        internal const string OptimizeForValueSearchOnly = "OPTIMIZE_FOR_VALUE_SEARCH_ONLY";
         internal const string OptimizerQueue = "OPTIMIZER_QUEUE";
         internal const string Order = "ORDER";
         internal const string Orc = "ORC";
@@ -1488,6 +1490,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         internal const string CreateIndex = "CREATE_INDEX";
         internal const string AlterIndex = "ALTER_INDEX";
         internal const string DropIndex = "DROP_INDEX";
+        internal const string DROP_UNUSED_INDEX = "DROP_UNUSED_INDEX";
         internal const string CreateMessageType = "CREATE_MESSAGE_TYPE";
         internal const string AlterMessageType = "ALTER_MESSAGE_TYPE";
         internal const string DropMessageType = "DROP_MESSAGE_TYPE";
