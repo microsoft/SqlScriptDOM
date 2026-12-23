@@ -84,17 +84,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 
             GenerateFragmentIfNotNull(node.CallTarget);
 
-            // Recognized, unqualified built-in function names follow the BuiltInFunctionCasing
-            // option. When that option is Preserve (the default) or the name is a user-defined
-            // function, fall back to emitting the name with its original casing.
-            //
-            // Function names are not affected by the IdentifierCasing / IdentifierBracketing options
-            // (their casing is governed by BuiltInFunctionCasing), so emit the function name with
-            // identifier formatting suppressed. This has no effect under default options.
-            if (!TryGenerateBuiltInFunctionName(node))
-            {
-                GenerateWithoutIdentifierFormatting(() => GenerateFragmentIfNotNull(node.FunctionName));
-            }
+            GenerateFunctionName(node.FunctionName, node.CallTarget != null);
 
             GenerateSymbol(TSqlTokenType.LeftParenthesis);
 
@@ -238,10 +228,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             try
             {
                 GenerateFragmentIfNotNull(node.CallTarget);
-                if (!TryGenerateBuiltInFunctionName(node))
-                {
-                    GenerateWithoutIdentifierFormatting(() => GenerateFragmentIfNotNull(node.FunctionName));
-                }
+                GenerateFunctionName(node.FunctionName, node.CallTarget != null);
 
                 GenerateMultilineFunctionCallParameterList(node.Parameters);
 
