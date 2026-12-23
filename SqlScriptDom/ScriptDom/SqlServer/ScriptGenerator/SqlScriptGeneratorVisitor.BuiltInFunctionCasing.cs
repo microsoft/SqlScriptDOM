@@ -40,41 +40,26 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             return true;
         }
 
-        // Emits the name of a generic FunctionCall when BuiltInFunctionCasing is not Preserve.
-        // Returns false (leaving the caller to emit the name unchanged) for qualified calls, which
-        // also covers CLR/XML/spatial method invocations, and for delimited names. Every remaining
-        // name is re-cased without consulting a catalog of built-ins, because T-SQL resolves a
-        // one-part scalar function name as a built-in function and never as a user-defined one - a
-        // scalar UDF must be called with at least a two-part name - so a name reaching this point is
-        // either a built-in, whose name is matched case-insensitively under every collation, or
-        // already-invalid T-SQL. Table-valued functions, which do resolve one-part names against the
-        // default schema, are SchemaObjectFunctionTableReference and never reach this path.
-        private bool TryGenerateBuiltInFunctionName(FunctionCall node)
+        // A scalar UDF must be qualified, so an unqualified, undelimited name can use
+        // BuiltInFunctionCasing without a catalog of built-ins. PIVOT aggregates use the
+        // same rule. Preserve qualified and delimited names, including their original
+        // quoting, regardless of the identifier formatting options.
+        private void GenerateFunctionName(Identifier name, bool isQualified)
         {
-            if (_options.BuiltInFunctionCasing == BuiltInFunctionCasing.Preserve)
+            if (_options.BuiltInFunctionCasing == BuiltInFunctionCasing.Preserve
+                || isQualified
+                || name?.Value == null
+                || name.QuoteType != QuoteType.NotQuoted)
             {
-                return false;
+                GenerateWithoutIdentifierFormatting(() => GenerateFragmentIfNotNull(name));
+                return;
             }
 
-            if (node.CallTarget != null)
-            {
-                return false;
-            }
-
-            Identifier name = node.FunctionName;
-            if (name == null || name.Value == null || name.QuoteType != QuoteType.NotQuoted)
-            {
-                return false;
-            }
-
-            // The replaced path emitted the name through GenerateFragmentIfNotNull, which is what
-            // normally runs the comment hooks and advances the last-processed token index. Emitting a
-            // raw token instead means they have to be driven explicitly, or comments adjacent to the
-            // function name are relocated into the argument list (or dropped for zero-argument calls).
+            // Emitting a raw token bypasses GenerateFragmentIfNotNull. Run its comment
+            // hooks so comments next to the name stay outside the argument list.
             HandleCommentsBeforeFragment(name);
             GenerateToken(TSqlTokenType.Identifier, ScriptGeneratorSupporter.GetCasedString(name.Value, _options.BuiltInFunctionCasing));
             HandleCommentsAfterFragment(name);
-            return true;
         }
     }
 }
