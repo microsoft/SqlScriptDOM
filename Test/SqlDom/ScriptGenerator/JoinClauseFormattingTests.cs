@@ -11,11 +11,93 @@ using static SqlStudio.Tests.UTSqlScriptDom.ScriptGeneratorTestHelper;
 
 namespace SqlStudio.Tests.UTSqlScriptDom
 {
-    // Tests for the NewLineAfterJoinKeyword and NewLineBeforeOnClause script-generation options that
-    // control how a QualifiedJoin (INNER/LEFT/RIGHT/FULL OUTER JOIN ... ON ...) is formatted.
+    // Tests for JOIN keyword and layout options.
     [TestClass]
     public class JoinClauseFormattingTests
     {
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestJoinKeywordStyleDefaultsToFull()
+        {
+            const string input = "SELECT a.id, b.name FROM dbo.A a LEFT JOIN dbo.B b ON b.id = a.id JOIN dbo.C c ON c.id = a.id;";
+            var options = new SqlScriptGeneratorOptions();
+            Assert.AreEqual(JoinKeywordStyle.Full, options.JoinKeywordStyle);
+
+            string generated = Generate(input, options);
+            StringAssert.Contains(generated, "LEFT OUTER JOIN");
+            StringAssert.Contains(generated, "INNER JOIN");
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestShortJoinKeywords()
+        {
+            const string input = "SELECT * FROM a INNER JOIN b ON a.x = b.x LEFT OUTER JOIN c ON b.x = c.x " +
+                                 "RIGHT OUTER JOIN d ON c.x = d.x FULL OUTER JOIN e ON d.x = e.x;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                JoinKeywordStyle = JoinKeywordStyle.Short,
+                NewLineAfterJoinKeyword = false,
+                NewLineBeforeOnClause = false
+            };
+            const string expected =
+@"
+SELECT *
+FROM   a
+       JOIN b ON a.x = b.x
+       LEFT JOIN c ON b.x = c.x
+       RIGHT JOIN d ON c.x = d.x
+       FULL JOIN e ON d.x = e.x;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestShortJoinKeywordsWithHints()
+        {
+            const string input = "SELECT * FROM a INNER HASH JOIN b ON a.x = b.x LEFT OUTER LOOP JOIN c ON b.x = c.x;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                JoinKeywordStyle = JoinKeywordStyle.Short,
+                NewLineAfterJoinKeyword = false,
+                NewLineBeforeOnClause = false
+            };
+            const string expected =
+@"
+SELECT *
+FROM   a
+       INNER HASH JOIN b ON a.x = b.x
+       LEFT LOOP JOIN c ON b.x = c.x;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestShortJoinKeywordsInlineWithLowercase()
+        {
+            const string input = "SELECT * FROM a JOIN b ON a.x = b.x LEFT JOIN c ON b.x = c.x CROSS JOIN d OUTER APPLY dbo.f(d.x) AS e;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                JoinKeywordStyle = JoinKeywordStyle.Short,
+                KeywordCasing = KeywordCasing.Lowercase,
+                NewLineBeforeJoinClause = false,
+                NewLineAfterJoinKeyword = false,
+                NewLineBeforeOnClause = false
+            };
+            const string expected =
+@"
+select *
+from   a join b on a.x = b.x left join c on b.x = c.x cross join d outer apply dbo.f(d.x) as e;";
+
+            AssertGenerated(input, options, expected);
+        }
+
         [TestMethod]
         [Priority(0)]
         [SqlStudioTestCategory(Category.UnitTest)]

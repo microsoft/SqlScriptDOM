@@ -3,33 +3,12 @@
 //         Copyright (c) Microsoft Corporation.  All rights reserved.
 // </copyright>
 //------------------------------------------------------------------------------
-using System.Collections.Generic;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
 namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 {
     partial class SqlScriptGeneratorVisitor
     {
-        protected static Dictionary<QualifiedJoinType, List<TokenGenerator>> _qualifiedJoinTypeGenerators =
-            new Dictionary<QualifiedJoinType, List<TokenGenerator>>()
-        {
-            { QualifiedJoinType.FullOuter, new List<TokenGenerator>() {
-                new KeywordGenerator(TSqlTokenType.Full, true),
-                new KeywordGenerator(TSqlTokenType.Outer),
-                }},
-            { QualifiedJoinType.Inner, new List<TokenGenerator>() {
-                new KeywordGenerator(TSqlTokenType.Inner),
-                }},
-            { QualifiedJoinType.LeftOuter, new List<TokenGenerator>() {
-                new KeywordGenerator(TSqlTokenType.Left, true),
-                new KeywordGenerator(TSqlTokenType.Outer),
-                }},
-            { QualifiedJoinType.RightOuter, new List<TokenGenerator>() {
-                new KeywordGenerator(TSqlTokenType.Right, true),
-                new KeywordGenerator(TSqlTokenType.Outer),
-                }},
-        };
-
         public override void ExplicitVisit(QualifiedJoin node)
         {
             GenerateFragmentIfNotNull(node.FirstTableReference);
@@ -39,11 +18,10 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             // Emit any pending gap comments before JOIN keywords
             EmitPendingGapComments();
 
-            GenerateQualifiedJoinType(node.QualifiedJoinType);
+            GenerateQualifiedJoinType(node);
 
             if (node.JoinHint != JoinHint.None)
             {
-                GenerateSpace();
                 if (node.JoinHint == JoinHint.Replicate)
                 {
                     GenerateIdentifierWithoutCasing(CodeGenerationSupporter.Replicate);
@@ -57,9 +35,10 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
                 {
                     JoinHintHelper.Instance.GenerateSourceForOption(_writer, node.JoinHint);
                 }
+                GenerateSpace();
             }
 
-            GenerateSpaceAndKeyword(TSqlTokenType.Join); 
+            GenerateKeyword(TSqlTokenType.Join);
 
             //MarkClauseBodyAlignmentWhenNecessary(_options.NewlineBeforeJoinClause);
 
@@ -90,12 +69,35 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             GenerateSpaceAndFragmentIfNotNull(node.SearchCondition);
         }
 
-        private void GenerateQualifiedJoinType(QualifiedJoinType qualifiedJoinType)
+        private void GenerateQualifiedJoinType(QualifiedJoin node)
         {
-            List<TokenGenerator> generators = GetValueForEnumKey(_qualifiedJoinTypeGenerators, qualifiedJoinType);
-            if (generators != null)
+            bool shortStyle = _options.JoinKeywordStyle == JoinKeywordStyle.Short;
+            switch (node.QualifiedJoinType)
             {
-                GenerateTokenList(generators);
+                case QualifiedJoinType.Inner:
+                    // A join hint requires an explicit join type, e.g. INNER HASH JOIN.
+                    if (!shortStyle || node.JoinHint != JoinHint.None)
+                    {
+                        GenerateKeywordAndSpace(TSqlTokenType.Inner);
+                    }
+                    return;
+                case QualifiedJoinType.LeftOuter:
+                    GenerateKeywordAndSpace(TSqlTokenType.Left);
+                    break;
+                case QualifiedJoinType.RightOuter:
+                    GenerateKeywordAndSpace(TSqlTokenType.Right);
+                    break;
+                case QualifiedJoinType.FullOuter:
+                    GenerateKeywordAndSpace(TSqlTokenType.Full);
+                    break;
+                default:
+                    System.Diagnostics.Debug.Assert(false, "Unhandled qualified join type.");
+                    return;
+            }
+
+            if (!shortStyle)
+            {
+                GenerateKeywordAndSpace(TSqlTokenType.Outer);
             }
         }
     }
