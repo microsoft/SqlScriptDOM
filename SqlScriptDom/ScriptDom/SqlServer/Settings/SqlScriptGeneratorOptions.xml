@@ -112,6 +112,9 @@
     <Setting name="NewLineBeforeWindowClause" type="bool" default="true">
       <Summary>Gets or sets a boolean indicating if there should be a newline before the WINDOW clause in a SELECT statement</Summary>
     </Setting>
+    <Setting name="JoinKeywordStyle" type="JoinKeywordStyle" default="JoinKeywordStyle.Full">
+      <Summary>Gets or sets the keyword style for qualified joins. Full (the default) includes INNER and OUTER. Short omits OUTER and omits INNER unless a join hint requires it.</Summary>
+    </Setting>
     <Setting name="NewLineBeforeJoinClause" type="bool" default="true">
       <Summary>Gets or sets a boolean indicating if there should be a newline before the JOIN clause in a SELECT statement</Summary>
     </Setting>
