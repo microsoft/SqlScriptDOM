@@ -20,6 +20,181 @@ namespace SqlStudio.Tests.UTSqlScriptDom
     [TestClass]
     public class ClauseBodyAlignmentTests
     {
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestNewLineBeforeSelectElementsListDefaultIsFalse()
+        {
+            Assert.IsFalse(new SqlScriptGeneratorOptions().NewLineBeforeSelectElementsList);
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineWithAlignedOrderBy(bool newLineBeforeSelectElementsList)
+        {
+            const string input =
+@"
+SELECT a, b FROM dbo.t ORDER BY b;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = newLineBeforeSelectElementsList,
+                AlignClauseBodies = true
+            };
+            string expected = newLineBeforeSelectElementsList
+                ? @"
+SELECT
+    a,
+    b
+FROM     dbo.t
+ORDER BY b;"
+                : @"
+SELECT   a,
+         b
+FROM     dbo.t
+ORDER BY b;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineWithoutMovingOtherClauseBodies(bool alignClauseBodies)
+        {
+            const string input =
+@"
+SELECT DISTINCT TOP (100) a, b FROM t WHERE a > 0 ORDER BY b;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = true,
+                AlignClauseBodies = alignClauseBodies
+            };
+            string expected = alignClauseBodies
+                ? @"
+SELECT   DISTINCT TOP (100)
+    a,
+    b
+FROM     t
+WHERE    a > 0
+ORDER BY b;"
+                : @"
+SELECT DISTINCT TOP (100)
+    a,
+    b
+FROM t
+WHERE a > 0
+ORDER BY b;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineWithInlineElements()
+        {
+            const string input =
+@"
+SELECT a, b FROM t;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = true,
+                MultilineSelectElementsList = false,
+                AlignClauseBodies = false
+            };
+
+            const string expected =
+@"
+SELECT
+    a, b
+FROM t;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineDoesNotDoubleBreakIndentedLayout()
+        {
+            const string input =
+@"
+SELECT TOP (100) a, b FROM t;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = true,
+                ClauseBodyAlignment = ClauseBodyAlignment.Indented
+            };
+
+            const string expected =
+@"
+SELECT TOP (100)
+    a,
+    b
+FROM
+    t;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineUsesConfiguredIndentation()
+        {
+            const string input =
+@"
+SELECT TOP (100) * FROM t;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = true,
+                AlignClauseBodies = false,
+                IndentationMode = IndentationMode.Tabs,
+                IndentationSize = 4
+            };
+
+            const string expected =
+@"
+SELECT TOP (100)
+	*
+FROM t;";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestSelectListNewLineInNestedQueryAndUnion()
+        {
+            const string input =
+@"
+SELECT d.a FROM (SELECT a FROM t) AS d UNION ALL SELECT b FROM u;";
+            var options = new SqlScriptGeneratorOptions
+            {
+                NewLineBeforeSelectElementsList = true,
+                AlignClauseBodies = false
+            };
+            const string expected =
+@"
+SELECT
+    d.a
+FROM (SELECT
+          a
+      FROM t) AS d
+UNION ALL
+SELECT
+    b
+FROM u;";
+
+            AssertGenerated(input, options, expected);
+        }
+
         // -----------------------------------------------------------------------------------------
         // Default
         // -----------------------------------------------------------------------------------------
@@ -991,4 +1166,3 @@ FOR
         }
     }
 }
-

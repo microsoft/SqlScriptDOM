@@ -115,6 +115,9 @@
     <Setting name="NewLineBeforeJoinClause" type="bool" default="true">
       <Summary>Gets or sets a boolean indicating if there should be a newline before the JOIN clause in a SELECT statement</Summary>
     </Setting>
+    <Setting name="IndentJoinClause" type="bool" default="true">
+      <Summary>Gets or sets whether JOIN and APPLY clauses in a FROM clause are indented to the table-source column. Applies when NewLineBeforeJoinClause is true. When false, the JOIN and APPLY keywords align with the FROM keyword instead, while a qualified JOIN's table source and ON clause are indented one level when they start on separate lines. Other table-source continuations retain their existing alignment, including comma-separated tables and multiline table hints. Parenthesized joins retain their own alignment scope. The default preserves the existing table-source alignment.</Summary>
+    </Setting>
     <Setting name="NewLineAfterJoinKeyword" type="bool" default="true">
       <Summary>Gets or sets a boolean indicating if there should be a newline after the JOIN keyword (before the table source). When false, the table source is kept on the same line as the JOIN keyword.</Summary>
     </Setting>
@@ -132,13 +135,16 @@
     <Setting name="ClauseBodyAlignment" type="ClauseBodyAlignment" default="ClauseBodyAlignment.Aligned">
       <Option value="ClauseBodyAlignment.Aligned">ClauseBodyAlignment_Aligned</Option>
       <Option value="ClauseBodyAlignment.Indented">ClauseBodyAlignment_Indented</Option>
-      <Summary>Gets or sets how a clause body (the part after FROM, WHERE, GROUP BY, etc.) is laid out. Aligned keeps the body on the keyword's line, lining all clause bodies up under a shared column past the widest keyword. Indented puts the body on its own new line, one indent level (IndentationSize) past the keyword, so nesting grows one step per level instead of drifting right. When Indented, AlignClauseBodies is ignored for clause bodies.</Summary>
+      <Summary>Gets or sets how a clause body (the part after FROM, WHERE, GROUP BY, etc.) is laid out. Aligned keeps the body on the keyword's line, lining all clause bodies up under a shared column past the widest keyword. NewLineBeforeSelectElementsList can independently move the SELECT list to an indented line. Indented puts the body on its own new line, one indent level (IndentationSize) past the keyword, so nesting grows one step per level instead of drifting right. When Indented, AlignClauseBodies is ignored for clause bodies.</Summary>
     </Setting>
     <Setting name="AlignClauseBodies" type="bool" default="true">
       <Summary>Gets or sets whether clause bodies are padded to line up under a shared column. Only applies when ClauseBodyAlignment is Aligned: true pads to the aligned column, false uses a single space after the keyword. When ClauseBodyAlignment is Indented, this setting is generally ignored for clause bodies; however, it also affects an INSERT statement's VALUES row constructors: when ClauseBodyAlignment is Indented and this is false, the row constructors move to their own indented line instead of being padded to line up under the column list.</Summary>
     </Setting>
   </SettingGroup>
   <SettingGroup name="SELECT">
+    <Setting name="NewLineBeforeSelectElementsList" type="bool" default="false">
+      <Summary>Gets or sets whether the SELECT list starts on its own line, indented one level, after any DISTINCT or TOP modifiers. This does not move other clause bodies onto new lines. When ClauseBodyAlignment is Indented, the SELECT list already starts on its own indented line regardless of this setting.</Summary>
+    </Setting>
     <Setting name="MultilineSelectElementsList" type="bool" default="true">
       <Summary>Gets or sets a boolean indicating if select elements should be listed as a multi-line list</Summary>
     </Setting>

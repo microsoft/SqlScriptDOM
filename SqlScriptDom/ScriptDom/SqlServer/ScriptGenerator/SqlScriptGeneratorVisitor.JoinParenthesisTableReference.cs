@@ -15,8 +15,17 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 
             AlignmentPoint joinBody = new AlignmentPoint();
             MarkAndPushAlignmentPoint(joinBody);
-            GenerateFragmentIfNotNull(node.Join);
-            PopAlignmentPoint();
+            AlignmentPoint previousJoinClauseAlignmentPoint = _joinClauseAlignmentPoint;
+            _joinClauseAlignmentPoint = joinBody;
+            try
+            {
+                GenerateFragmentIfNotNull(node.Join);
+            }
+            finally
+            {
+                _joinClauseAlignmentPoint = previousJoinClauseAlignmentPoint;
+                PopAlignmentPoint();
+            }
 
             GenerateSymbol(TSqlTokenType.RightParenthesis);
         }

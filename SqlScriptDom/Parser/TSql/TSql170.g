@@ -17095,7 +17095,7 @@ createJsonIndexStatement [IToken tUnique, bool? isClustered] returns [CreateJson
         // Greedy due to conflict with withCommonTableExpressionsAndXmlNamespaces
         options {greedy = true; } :
         With
-        indexOptionList[IndexAffectingStatement.CreateIndex, vResult.IndexOptions, vResult]
+        indexOptionList[IndexAffectingStatement.CreateJsonIndex, vResult.IndexOptions, vResult]
     )?
     ;
 

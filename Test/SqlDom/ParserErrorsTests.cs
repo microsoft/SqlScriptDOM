@@ -4628,6 +4628,18 @@ select 1",
                 new ParserErrorInfo(17, "SQL46005", "COLUMNSTORE", "JSON"));
             ParserTestUtils.ErrorTest(parser170, "CREATE NONCLUSTERED JSON INDEX idx1 ON table1 (jsonColumn)",
                 new ParserErrorInfo(20, "SQL46005", "COLUMNSTORE", "JSON"));
+            ParserTestUtils.ErrorTest(parser170, "CREATE JSON INDEX idx1 ON t1 (c1) FOR ('$') WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(50, "SQL46010", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY"));
+
+            TSql180Parser parser180 = new TSql180Parser(true);
+            ParserTestUtils.ErrorTest(parser180, "CREATE INDEX idx1 ON t1 (c1) WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(35, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "CREATE INDEX"));
+            ParserTestUtils.ErrorTest(parser180, "CREATE VECTOR INDEX idx1 ON t1 (c1) WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(42, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "CREATE INDEX"));
+            ParserTestUtils.ErrorTest(parser180, "ALTER INDEX idx1 ON t1 REBUILD WITH (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(37, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "ALTER INDEX REBUILD PARTITION"));
+            ParserTestUtils.ErrorTest(parser180, "ALTER INDEX idx1 ON t1 SET (OPTIMIZE_FOR_VALUE_SEARCH_ONLY = ON)",
+                new ParserErrorInfo(28, "SQL46057", "OPTIMIZE_FOR_VALUE_SEARCH_ONLY", "ALTER INDEX"));
 
             // Test malformed JSON Index syntax in TSql170
             // Missing column specification
@@ -6374,6 +6386,51 @@ WITH (
             // Two same regular options inside brackets
             //
             ParserTestUtils.ErrorTest140("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (FORCE_LAST_GOOD_PLAN = ON, FORCE_LAST_GOOD_PLAN = OFF)", new ParserErrorInfo(71, "SQL46049", "FORCE_LAST_GOOD_PLAN"));
+
+            ParserTestUtils.ErrorTest180("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (ADVANCED_INDEX_RECOMMENDATIONS = CUSTOM)", new ParserErrorInfo(77, "SQL46010", "CUSTOM"));
+
+            ParserTestUtils.ErrorTest180("ALTER DATABASE TESTDB SET AUTOMATIC_TUNING (ADVANCED_INDEX_RECOMMENDATIONS = ON, ADVANCED_INDEX_RECOMMENDATIONS = OFF)", new ParserErrorInfo(81, "SQL46049", "ADVANCED_INDEX_RECOMMENDATIONS"));
+        }
+
+        [DataTestMethod]
+        [DataRow("DROP_UNUSED_INDEX = ON", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_UNUSED_INDEX = YES", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON, DROP_UNUSED_INDEX = OFF)", "SQL46049", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON), DROP_INDEX = OFF", "SQL46049", "DROP_INDEX")]
+        [DataRow("FORCE_LAST_GOOD_PLAN = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("CREATE_INDEX = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("MAINTAIN_INDEX = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("ADVANCED_INDEX_RECOMMENDATIONS = ON (DROP_UNUSED_INDEX = ON)", "SQL46010", "(")]
+        [DataRow("DROP_INDEX = ON (UNKNOWN = ON)", "SQL46005", "UNKNOWN")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = YES)", "SQL46010", "YES")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = @value)", "SQL46010", "@value")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = 1)", "SQL46010", "1")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = 'ON')", "SQL46010", "'ON'")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX ON)", "SQL46010", "ON")]
+        [DataRow("DROP_INDEX = ON (", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON,", "SQL46010", ")")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON DROP_UNUSED_INDEX = OFF)", "SQL46010", "DROP_UNUSED_INDEX")]
+        [DataRow("DROP_INDEX = ON (DROP_UNUSED_INDEX = ON", "SQL46029", ")")]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexNegativeTests(string options, string errorCode, string token)
+        {
+            string sql = $"ALTER DATABASE Current SET AUTOMATIC_TUNING ({options})";
+            int offset = errorCode == "SQL46029" ? sql.Length : sql.LastIndexOf(token, StringComparison.Ordinal);
+            string[] messageTokens = errorCode == "SQL46005" ? new[] { "DROP_UNUSED_INDEX", token } : new[] { token };
+            ParserTestUtils.ErrorTest(new TSql180Parser(true), sql,
+                new ParserErrorInfo(offset, errorCode, messageTokens));
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void DropUnusedIndexOlderParserErrors()
+        {
+            const string sql = "ALTER DATABASE Current SET AUTOMATIC_TUNING (DROP_INDEX=ON(DROP_UNUSED_INDEX = ON))";
+            ParserTestUtils.ErrorTest170(sql, new ParserErrorInfo(58, "SQL46010", "("));
+            ParserTestUtils.ErrorTest(new TSqlFabricDWParser(true), sql, new ParserErrorInfo(58, "SQL46010", "("));
         }
 
         [TestMethod]

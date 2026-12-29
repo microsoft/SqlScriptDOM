@@ -10,6 +10,9 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 {
     partial class SqlScriptGeneratorVisitor
     {
+        // JOIN placement must not change the alignment of table-source continuations.
+        private AlignmentPoint _joinClauseAlignmentPoint;
+
         public override void ExplicitVisit(FromClause node)
         {
             GenerateFromClause(node, null);
@@ -45,11 +48,18 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
                     AlignmentPoint fromItems = new AlignmentPoint();
                     MarkAndPushAlignmentPoint(fromItems);
 
-                    GenerateCommaSeparatedList(tableSources);
-
-                    PopAlignmentPoint();
-
-                    PopAlignmentPoint();
+                    AlignmentPoint previousJoinClauseAlignmentPoint = _joinClauseAlignmentPoint;
+                    _joinClauseAlignmentPoint = start;
+                    try
+                    {
+                        GenerateCommaSeparatedList(tableSources);
+                    }
+                    finally
+                    {
+                        _joinClauseAlignmentPoint = previousJoinClauseAlignmentPoint;
+                        PopAlignmentPoint();
+                        PopAlignmentPoint();
+                    }
                 }
             }
         }

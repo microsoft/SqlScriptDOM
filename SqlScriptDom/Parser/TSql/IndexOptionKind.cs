@@ -41,6 +41,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom
         VectorMetric        = 24,
         VectorType          = 25,
         OptimizeForArraySearch = 26,
+        OptimizeForValueSearchOnly = 27,
     }
 
 #pragma warning restore 1591

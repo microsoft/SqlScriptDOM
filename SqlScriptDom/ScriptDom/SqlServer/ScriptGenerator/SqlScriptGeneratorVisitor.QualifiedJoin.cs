@@ -34,6 +34,13 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
         {
             GenerateFragmentIfNotNull(node.FirstTableReference);
 
+            bool alignWithFrom = !_options.IndentJoinClause && _options.NewLineBeforeJoinClause &&
+                _joinClauseAlignmentPoint != null;
+            if (alignWithFrom)
+            {
+                PushAlignmentPoint(_joinClauseAlignmentPoint);
+            }
+
             GenerateNewLineOrSpace(_options.NewLineBeforeJoinClause);
 
             // Emit any pending gap comments before JOIN keywords
@@ -63,20 +70,18 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
 
             //MarkClauseBodyAlignmentWhenNecessary(_options.NewlineBeforeJoinClause);
 
-            // Both new options default to true, which reproduces the original formatting exactly:
-            // a newline after the JOIN keyword, then a newline before ON (with no extra indentation).
             GenerateNewLineOrSpace(_options.NewLineAfterJoinKeyword);
+            if (alignWithFrom && _options.NewLineAfterJoinKeyword)
+            {
+                Indent();
+            }
             GenerateFragmentIfNotNull(node.SecondTableReference);
 
             if (_options.NewLineBeforeOnClause)
             {
                 NewLine();
 
-                // Opt-in refinement only: when the table source is kept on the JOIN line
-                // (NewLineAfterJoinKeyword = false), indent ON one level so it reads as a child of
-                // the JOIN. This branch never runs with the default options, so the default output
-                // is unchanged.
-                if (!_options.NewLineAfterJoinKeyword)
+                if (!_options.NewLineAfterJoinKeyword || alignWithFrom)
                 {
                     Indent();
                 }
@@ -88,6 +93,11 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             GenerateKeyword(TSqlTokenType.On); 
 
             GenerateSpaceAndFragmentIfNotNull(node.SearchCondition);
+
+            if (alignWithFrom)
+            {
+                PopAlignmentPoint();
+            }
         }
 
         private void GenerateQualifiedJoinType(QualifiedJoinType qualifiedJoinType)
