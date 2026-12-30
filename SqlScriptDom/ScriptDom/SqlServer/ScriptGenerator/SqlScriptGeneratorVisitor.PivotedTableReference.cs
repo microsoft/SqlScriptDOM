@@ -20,7 +20,7 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             GenerateFragmentIfNotNull(node.TableReference);
             GenerateSpaceAndKeyword(TSqlTokenType.Pivot);
             GenerateSpaceAndSymbol(TSqlTokenType.LeftParenthesis);
-            GenerateFragmentIfNotNull(node.AggregateFunctionIdentifier);
+            GeneratePivotAggregateName(node.AggregateFunctionIdentifier);
 
             GenerateSpaceAndSymbol(TSqlTokenType.LeftParenthesis);
             GenerateCommaSeparatedList(node.ValueColumns);
@@ -35,6 +35,24 @@ namespace Microsoft.SqlServer.TransactSql.ScriptDom.ScriptGenerator
             GenerateSymbol(TSqlTokenType.RightParenthesis);
 
             GenerateSpaceAndAlias(node.Alias);
+        }
+
+        private void GeneratePivotAggregateName(MultiPartIdentifier aggregate)
+        {
+            if (aggregate == null || aggregate.Count == 0)
+            {
+                return;
+            }
+
+            // Only the last part is a function name. Format qualifiers as identifiers.
+            int last = aggregate.Count - 1;
+            for (int i = 0; i < last; i++)
+            {
+                GenerateFragmentIfNotNull(aggregate[i]);
+                GenerateSymbol(TSqlTokenType.Dot);
+            }
+
+            GenerateFunctionName(aggregate[last], isQualified: last > 0);
         }
     }
 }

@@ -484,6 +484,62 @@ SELECT [MyCol];";
             AssertGenerated(input, options, expected);
         }
 
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestPivotAggregateNameIsNotBracketed()
+        {
+            const string input = @"SELECT [p].[2024], [p].[2025]
+FROM [#chk] PIVOT (SUM([volume]) FOR [year] IN ([2024], [2025])) AS [p];";
+            var options = MakeOptions(IdentifierCasing.Preserve, IdentifierBracketing.IncludeBrackets);
+            const string expected = "SELECT [p].[2024], [p].[2025] FROM [#chk] PIVOT (SUM ([volume]) FOR [year] IN ([2024], [2025])) AS [p];";
+
+            string actual = Generate(input, options);
+            Assert.AreEqual(expected, Normalize(actual).Trim());
+            AssertReparses(actual);
+            AssertGeneratedWith(new TSql180Parser(true), new Sql180ScriptGenerator(options), input, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestPivotAggregateUsesBuiltInFunctionCasing()
+        {
+            const string input = "SELECT * FROM Sales PIVOT (sUm /*total*/ (Amount) FOR Region IN (West)) AS P;";
+            var options = MakeOptions(IdentifierCasing.Lowercase, IdentifierBracketing.IncludeBrackets);
+            options.BuiltInFunctionCasing = BuiltInFunctionCasing.Uppercase;
+            options.PreserveComments = true;
+            const string expected = "SELECT * FROM [sales] PIVOT (SUM /*total*/ ([amount]) FOR [region] IN ([west])) AS [p];";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestPivotAggregatePreservesFunctionNameButFormatsSchema()
+        {
+            const string input = "SELECT * FROM Sales PIVOT (Reports.MyTotal(Amount) FOR Region IN (West)) AS P;";
+            var options = MakeOptions(IdentifierCasing.Lowercase, IdentifierBracketing.IncludeBrackets);
+            options.BuiltInFunctionCasing = BuiltInFunctionCasing.Uppercase;
+            const string expected = "SELECT * FROM [sales] PIVOT ([reports].MyTotal ([amount]) FOR [region] IN ([west])) AS [p];";
+
+            AssertGenerated(input, options, expected);
+        }
+
+        [TestMethod]
+        [Priority(0)]
+        [SqlStudioTestCategory(Category.UnitTest)]
+        public void TestPivotAggregateKeepsExplicitDelimiters()
+        {
+            const string input = "SELECT * FROM [Sales] PIVOT ([Reports].[MyTotal]([Amount]) FOR [Region] IN ([West])) AS [P];";
+            var options = MakeOptions(IdentifierCasing.Lowercase, IdentifierBracketing.ExcludeBrackets);
+            options.BuiltInFunctionCasing = BuiltInFunctionCasing.Uppercase;
+            const string expected = "SELECT * FROM sales PIVOT (reports.[MyTotal] (amount) FOR region IN (west)) AS p;";
+
+            AssertGenerated(input, options, expected);
+        }
+
         // GAP-PASCAL: PascalCase reuses the existing GetPascalCase helper, which only capitalizes the
         // first character of the whole value (not per word). A quoted multi-word identifier therefore
         // becomes "[My col]", not "[My Col]".
